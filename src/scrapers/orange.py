@@ -436,6 +436,13 @@ def _sin_tildes(txt: str) -> str:
     )
 
 
+# Cierre OK de una avería ATC. Polar le ha ido cambiando el nombre al documento:
+# «Cierre de incidencia OK» y, desde noviembre de 2026, «MM - Cierre incidencia avería
+# OK #4» (sin el «de» y con «avería» en medio). Con el nombre nuevo no se reconocía y
+# la avería se quedaba sin código. El «KO con actuación» no entra: no termina en OK.
+_CIERRE_INCIDENCIA_OK = re.compile(r"cierre (?:de )?incidencia(?: averia)? ok\b")
+
+
 # Detecta cualquier boletín/cierre exitoso: "boletín ... ok" o "cierre ... ok"
 def _is_boletin_ok(txt: str) -> bool:
     t = _sin_tildes(txt)
@@ -445,7 +452,9 @@ def _is_boletin_ok(txt: str) -> bool:
     if "reutiliz" in t and "acometida" in t:
         return True
     # Posventa OK = avería resuelta (no tiene PDF de reutilización)
-    if ("boletin digital posventa" in t) or ("cierre de incidencia ok" in t) or ("cierre ok" in t) or ("boletin digital averia ok" in t):
+    if ("boletin digital posventa" in t) or ("cierre ok" in t) or ("boletin digital averia ok" in t):
+        return True
+    if _CIERRE_INCIDENCIA_OK.search(t):
         return True
     return False
 
