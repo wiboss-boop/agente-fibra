@@ -192,6 +192,10 @@ def _extract_meters(text: str) -> Optional[float]:
 # Orange: PDF "Datos acometida" (link «Reutilización de la acometida»)
 # ---------------------------------------------------------------------------
 
+# Respuesta "Acometida de la comunidad ICT" a la pregunta de si se reutiliza
+_ACOMETIDA_COMUNIDAD = r'Acometida\s+de\s+la\s+comunidad'
+
+
 def _reutiliza_acometida(text: str) -> Optional[bool]:
     """
     ¿La acometida es reutilizada? Lee los dos campos del PDF "Datos acometida":
@@ -199,16 +203,21 @@ def _reutiliza_acometida(text: str) -> Optional[bool]:
       - "¿La acometida es reutilizada?: • SI" (respuesta del técnico)
     Devuelve True/False, o None si no hay respuesta o si las dos se contradicen
     (ese caso va a incidencia: no se tarifa a ciegas).
+
+    Hay una tercera respuesta, "Acometida de la comunidad ICT": el técnico conecta a la
+    acometida común del edificio y no tiende cable. Cuenta como reutilizada. Como no era
+    ni SI ni NO, estas instalaciones se quedaban sin código y había que apuntarlas a mano.
     """
     def _si_no(match) -> Optional[bool]:
         if not match:
             return None
-        return match.group(1).upper().startswith("S")
+        return not match.group(1).upper().startswith("N")
 
+    valor = r'(S[IÍ]|NO|' + _ACOMETIDA_COMUNIDAD + r')\b'
     bandera = _si_no(re.search(
-        r'--\s*Reutiliza\s+Acometida\s*:[ \t]*(S[IÍ]|NO)\b', text, re.IGNORECASE))
+        r'--\s*Reutiliza\s+Acometida\s*:[ \t]*' + valor, text, re.IGNORECASE))
     respuesta = _si_no(re.search(
-        r'¿\s*La\s+acometida\s+es\s+reutilizada\s*\?\s*:\s*\n?\s*[•\-–]?\s*(S[IÍ]|NO)\b',
+        r'¿\s*La\s+acometida\s+es\s+reutilizada\s*\?\s*:\s*\n?\s*[•\-–]?\s*' + valor,
         text, re.IGNORECASE))
 
     if bandera is not None and respuesta is not None and bandera != respuesta:
@@ -367,6 +376,12 @@ def _codigo_orange(text: str) -> Tuple[Optional[str], bool]:
             logger.debug("Datos acometida sin respuesta clara de reutilización — incidencia")
             return None, True
         if reutiliza:
+            if (re.search(_ACOMETIDA_COMUNIDAD, text, re.IGNORECASE)
+                    and _metros_componente(text) is not None):
+                # Dice que usa la de la comunidad y a la vez declara un cable con metros:
+                # no se sabe cuál de las dos cosas cobrar.
+                logger.debug("Acometida de la comunidad con componente instalado — incidencia")
+                return None, True
             return "MM17", False
         # Acometida nueva: la longitud vive en "Modelo del componente".
         metros = _metros_componente(text)
