@@ -9,7 +9,11 @@
     PART (2h): 11:00 · 13:00 · ordinarias 2 · total 2      (AYMAN)
     PART9 (2h): 09:00 · 11:00 · ordinarias 2 · total 2     (JOSE: contrato L–S de 9 a 11)
     PART10 (2h): 10:00 · 12:00 · ordinarias 2 · total 2    (RICARDO: contrato L–S de 10 a 12)
+  RICARDO D (el segundo Ricardo de alarmas) va con PART9, como quedó su hoja en noviembre.
 - DIEGO y JOEL ya no trabajan → hoja en blanco.
+- Quien ya no trabaja puede no tener hoja en la plantilla (en noviembre de 2026 se quitaron
+  las de JOEL, DIEGO, ERCS y LUIS E). Sin hoja y sin altas no hay nada que registrar; sin
+  hoja y CON altas el registro quedaría incompleto, y eso sí para el script.
 - Un trabajador nuevo no tiene hoja en la plantilla: se clona la de otro (HOJAS_NUEVAS) y
   se le pone su encabezado, que sale de config/trabajadores_registro.json. Ese fichero no
   va en git porque el repo es público y lleva NIF y NAF. Los días anteriores a su alta
@@ -54,6 +58,7 @@ MAPEO = {
     "JOEL":       (None,       "PART"),   # dejó de trabajar en sept-2026; hoja en blanco
     "JOSE":       ("JOSE",     "PART9"),  # entra el 16-oct-2026 en las alarmas de JOEL
     "RICARDO":    ("RICARDO",  "PART10"), # entra el 21-oct-2026 en alarmas
+    "RICARDO D":  ("RICARDO D", "PART9"), # alta el 16-nov-2026; en alarmas desde diciembre
     "JAMES":      ("JAMES",    "FULL"),
     "ERCS":       ("ERCS",     "FULL"),
     "YOHAN":      ("YOHAN",    "FULL"),
@@ -67,7 +72,7 @@ ALIAS_HOJA = {"JAMES": "ALVARO"}   # nombre alternativo si la plantilla es antig
 
 # hoja nueva -> hoja de la plantilla que se clona para crearla (solo el mes de su alta:
 # a partir del siguiente ya viene en la plantilla)
-HOJAS_NUEVAS = {"JOSE": "JOEL", "RICARDO": "JOEL"}
+HOJAS_NUEVAS = {"JOSE": "JOEL", "RICARDO": "JOEL", "RICARDO D": "JOEL"}
 DATOS_TRABAJADORES = Path(__file__).resolve().parents[1] / "config" / "trabajadores_registro.json"
 CAMPOS_TRABAJADOR = ("nombre", "nif", "naf", "horas_contrato", "alta")
 
@@ -262,6 +267,7 @@ def main():
 
     resumen = []
     sin_hoja = []
+    sin_hoja_ni_altas = []
     escritas = set()
     for hoja, (tecnico, patron) in MAPEO.items():
         if hoja not in wb.sheetnames and ALIAS_HOJA.get(hoja) in wb.sheetnames:
@@ -275,7 +281,9 @@ def main():
                 desde = alta.day
             print(f"  ℹ {hoja}: hoja nueva, clonada de {HOJAS_NUEVAS[hoja]}; alta el {alta:%d/%m/%Y}")
         if hoja not in wb.sheetnames:
-            sin_hoja.append(hoja)
+            # Solo es un problema si hay jornada que apuntar: la hoja de quien ya no
+            # trabaja se quita de la plantilla y no por eso falta nada en el registro.
+            (sin_hoja if tecnico and dias.get(tecnico) else sin_hoja_ni_altas).append(hoja)
             continue
         escritas.add(hoja)
         ws = wb[hoja]
@@ -288,9 +296,11 @@ def main():
             if isinstance(v, int) and 1 <= v <= 31 and v not in dia_a_fila:
                 dia_a_fila[v] = r
 
-        # limpiar toda la rejilla (cols B..I) y borrar días que sobran del mes
+        # limpiar toda la rejilla (cols B..J) y borrar días que sobran del mes. La J es la
+        # firma diaria (VACACIONES, FORMACION…): la del mes anterior no vale para este,
+        # porque los días de la semana ya no caen en las mismas fechas.
         for r in range(fila1, fila_total):
-            for c in range(2, 10):
+            for c in range(2, 11):
                 _set(ws, r, c, None)
             v = ws.cell(r, 1).value
             if isinstance(v, int) and v > dias_mes:
@@ -347,6 +357,8 @@ def main():
     print("\nHoja             patrón  días  periodo?  (días)")
     for etiqueta, patron, n, tiene_periodo, dd in resumen:
         print(f"  {etiqueta:16} {patron:5} {n:4}   {'sí' if tiene_periodo else 'NO':7} {dd}")
+    if sin_hoja_ni_altas:
+        print(f"\nSin hoja en la plantilla y sin altas (nada que registrar): {sin_hoja_ni_altas}")
     faltan = {t for t, d in dias.items() if d} - {t for t, _ in MAPEO.values() if t}
     print("\nTécnicos con altas SIN hoja en el registro:", sorted(faltan) or "ninguno")
     if sin_mapear:
