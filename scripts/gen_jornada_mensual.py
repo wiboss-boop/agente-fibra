@@ -4,12 +4,15 @@
 - Solo se llenan los días que el técnico trabajó (= días con al menos un alta en
   ALTAS_<MES>_<AÑO>.xlsx). Los demás quedan en blanco.
 - Cada hoja conserva encabezado, formato, fórmula de total y firmas.
-- Patrón por día:
-    FULL (7h): 09:00 / 16:00 · 13;00 / 19:00 · ordinarias 7 · total 7
-    PART (2h): 11:00 · 13:00 · ordinarias 2 · total 2      (AYMAN)
-    PART9 (2h): 09:00 · 11:00 · ordinarias 2 · total 2     (JOSE: contrato L–S de 9 a 11)
-    PART10 (2h): 10:00 · 12:00 · ordinarias 2 · total 2    (RICARDO: contrato L–S de 10 a 12)
-  RICARDO D (el segundo Ricardo de alarmas) va con PART9, como quedó su hoja en noviembre.
+- La jornada de cada uno es la de su nómina (cotejada con la de noviembre de 2026):
+    FULL (7h): 09:00 / 16:00 · 13:00 / 19:00 · ordinarias 7 · total 7
+               Todos los de contrato a jornada completa; JOSE y RICARDO también, desde
+               que pasaron a completa el 26-oct-2026.
+    PART (4h): 11:00 · 15:00 · ordinarias 4 · total 4      (AYMAN: media jornada)
+    PART9 (2h): 09:00 · 11:00 · ordinarias 2 · total 2     (RICARDO D)
+- RICARDO D (el segundo Ricardo de alarmas) tiene el contrato por semana, no por día: se
+  le apuntan 2 h UN día de cada semana, haya hecho las alarmas que haya hecho. Ver
+  dias_semanales().
 - DIEGO y JOEL ya no trabajan → hoja en blanco.
 - Quien ya no trabaja puede no tener hoja en la plantilla (en noviembre de 2026 se quitaron
   las de JOEL, DIEGO, ERCS y LUIS E). Sin hoja y sin altas no hay nada que registrar; sin
@@ -56,8 +59,8 @@ MAPEO = {
     "HANS":       ("HANS",     "FULL"),
     "JEAN MARCO": ("JEAN",     "FULL"),
     "JOEL":       (None,       "PART"),   # dejó de trabajar en sept-2026; hoja en blanco
-    "JOSE":       ("JOSE",     "PART9"),  # entra el 16-oct-2026 en las alarmas de JOEL
-    "RICARDO":    ("RICARDO",  "PART10"), # entra el 21-oct-2026 en alarmas
+    "JOSE":       ("JOSE",     "FULL"),   # entra el 16-oct-2026 en las alarmas de JOEL
+    "RICARDO":    ("RICARDO",  "FULL"),   # entra el 21-oct-2026 en alarmas
     "RICARDO D":  ("RICARDO D", "PART9"), # alta el 16-nov-2026; en alarmas desde diciembre
     "JAMES":      ("JAMES",    "FULL"),
     "ERCS":       ("ERCS",     "FULL"),
@@ -69,6 +72,9 @@ MAPEO = {
     "LUIS E":     ("LUIS E",   "FULL"),
 }
 ALIAS_HOJA = {"JAMES": "ALVARO"}   # nombre alternativo si la plantilla es antigua
+
+# Hojas con el contrato por semana: su patrón se apunta un solo día de cada semana.
+SEMANAL = {"RICARDO D"}
 
 # hoja nueva -> hoja de la plantilla que se clona para crearla (solo el mes de su alta:
 # a partir del siguiente ya viene en la plantilla)
@@ -130,7 +136,7 @@ def localizar(ws):
 def escribir_full(ws, fila):
     _set(ws, fila, 2, "09:00")
     _set(ws, fila, 3, time(16, 0), "hh:mm")
-    _set(ws, fila, 4, "13;00")
+    _set(ws, fila, 4, "13:00")
     _set(ws, fila, 5, "19:00")
     _set(ws, fila, 6, 7)
     _set(ws, fila, 9, 7)
@@ -139,10 +145,10 @@ def escribir_full(ws, fila):
 def escribir_part(ws, fila):
     _set(ws, fila, 2, time(11, 0), "hh:mm")
     _set(ws, fila, 3, None)
-    _set(ws, fila, 4, time(13, 0), "hh:mm")
+    _set(ws, fila, 4, time(15, 0), "hh:mm")
     _set(ws, fila, 5, None)
-    _set(ws, fila, 6, 2)
-    _set(ws, fila, 9, 2)
+    _set(ws, fila, 6, 4)
+    _set(ws, fila, 9, 4)
 
 
 def escribir_part9(ws, fila):
@@ -154,17 +160,30 @@ def escribir_part9(ws, fila):
     _set(ws, fila, 9, 2)
 
 
-def escribir_part10(ws, fila):
-    _set(ws, fila, 2, time(10, 0), "hh:mm")
-    _set(ws, fila, 3, None)
-    _set(ws, fila, 4, time(12, 0), "hh:mm")
-    _set(ws, fila, 5, None)
-    _set(ws, fila, 6, 2)
-    _set(ws, fila, 9, 2)
+ESCRIBIR = {"FULL": escribir_full, "PART": escribir_part, "PART9": escribir_part9}
 
 
-ESCRIBIR = {"FULL": escribir_full, "PART": escribir_part, "PART9": escribir_part9,
-            "PART10": escribir_part10}
+def dias_semanales(anio, mes_num, con_altas, desde=1):
+    """Qué día de cada semana se apunta a quien tiene el contrato por semana.
+
+    Uno por semana (de lunes a domingo): el primero en que hizo altas y, si esa semana
+    no hizo ninguna, el lunes. Una semana partida entre dos meses es del mes en que cae
+    su lunes, para no apuntarla dos veces; los días 1, 2… anteriores al primer lunes ya
+    los cubrió el registro del mes pasado. La excepción es el mes del alta: si entró a
+    mitad de semana, esa primera semana empieza el día del alta (`desde`).
+    """
+    dias_mes = calendar.monthrange(anio, mes_num)[1]
+    lunes = [d for d in range(1, dias_mes + 1) if date(anio, mes_num, d).weekday() == 0]
+    semanas = [(max(l, desde), min(l + 6, dias_mes)) for l in lunes]
+    if desde > 1 and lunes and desde < lunes[0]:
+        semanas.insert(0, (desde, lunes[0] - 1))
+    elegidos = []
+    for ini, fin in semanas:
+        if ini > fin:
+            continue        # semana entera anterior al alta
+        con = [d for d in range(ini, fin + 1) if d in con_altas]
+        elegidos.append(con[0] if con else ini)
+    return elegidos
 
 
 def datos_trabajador(hoja):
@@ -328,6 +347,13 @@ def main():
             _set(ws, fila_recibido, 1, fin)
 
         trabajados = sorted(d for d in dias.get(tecnico, set()) if desde <= d <= dias_mes) if tecnico else []
+        if hoja in SEMANAL:
+            apuntados = dias_semanales(anio, mes_num, set(trabajados), desde)
+            fuera = [d for d in trabajados if d not in apuntados]
+            if fuera:
+                print(f"  ℹ {hoja}: contrato por semana; las altas de los días {fuera} van"
+                      " dentro de las horas ya apuntadas esa semana")
+            trabajados = apuntados
         antes_del_alta = sorted(d for d in dias.get(tecnico, set()) if d < desde) if tecnico else []
         if antes_del_alta:
             print(f"  ⚠ {hoja}: altas antes de su alta, días {antes_del_alta}: no se registran")
