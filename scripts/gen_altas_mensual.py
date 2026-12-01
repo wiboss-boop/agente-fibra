@@ -45,7 +45,7 @@ from src.sheets.auth import get_sheets_service
 # config/sheets_mensuales.json (ver src/meses.py). --sheet lo sobreescribe.
 MESES = {nombre: i + 1 for i, nombre in enumerate(meses.MESES)}
 TECS = ["CRISTIAN", "MARTIN", "JAMES", "JEAN", "YOHAN", "ERCS",
-        "HANS", "JOSE", "DIANA", "AYMAN", "LUIS E", "RICARDO"]
+        "HANS", "JOSE", "DIANA", "AYMAN", "LUIS E", "RICARDO", "RICARDO D"]
 
 STOP = {"FESTIVOS", "DESCUENTOS", "TOTAL", "TOTALES", "SUBTOTAL", "IRPF",
         "SECOMCOL", "SEG SOCIAL", "G BRUTA", "SIN ALTAS", "SIN PARTE",
@@ -121,7 +121,14 @@ def read_altas(service):
     """Lee todas las hojas de técnico y devuelve dicts normalizados (una por fila válida)."""
     altas = []
     stats = defaultdict(lambda: {"fixed_date": 0, "filled_price": 0, "no_price": 0})
+    # Un técnico que entra a mitad de año no tiene pestaña en los Sheets de los meses
+    # anteriores: pedir su rango ahí es un 400 que tumbaba todo el ALTAS.
+    pestanas = {s["properties"]["title"] for s in service.spreadsheets().get(
+        spreadsheetId=SID, fields="sheets.properties.title").execute()["sheets"]}
     for tab in TECS:
+        if tab not in pestanas:
+            print(f"  ⚠ {tab}: este Sheet no tiene esa pestaña — sin altas")
+            continue
         rows = service.spreadsheets().values().get(
             spreadsheetId=SID, range=f"'{tab}'!A3:E"
         ).execute().get("values", [])
