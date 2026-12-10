@@ -64,7 +64,7 @@ MAPEO = {
     "RICARDO D":  ("RICARDO D", "PART9"), # alta el 16-nov-2026; en alarmas desde diciembre
     "JAMES":      ("JAMES",    "FULL"),
     "ERCS":       ("ERCS",     "FULL"),
-    "YOHAN":      ("YOHAN",    "FULL"),
+    "YOHAN":      (None,       "FULL"),   # dejó de trabajar en dic-2026; hoja en blanco
     "MARTIN":     ("MARTIN",   "FULL"),
     "DIANA":      ("DIANA",    "FULL"),
     "DIEGO":      (None,       "FULL"),   # ya no trabaja; hoja en blanco

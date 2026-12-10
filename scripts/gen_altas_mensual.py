@@ -44,7 +44,8 @@ from src.sheets.auth import get_sheets_service
 # El Sheet de origen cambia cada mes; el ID lo anota crear_sheet_mensual.py en
 # config/sheets_mensuales.json (ver src/meses.py). --sheet lo sobreescribe.
 MESES = {nombre: i + 1 for i, nombre in enumerate(meses.MESES)}
-TECS = ["CRISTIAN", "MARTIN", "JAMES", "JEAN", "YOHAN", "ERCS",
+# YOHAN dejó de trabajar en dic-2026 (sin altas ese mes): ya no tiene hoja en el ALTAS
+TECS = ["CRISTIAN", "MARTIN", "JAMES", "JEAN", "ERCS",
         "HANS", "JOSE", "DIANA", "AYMAN", "LUIS E", "RICARDO", "RICARDO D"]
 
 STOP = {"FESTIVOS", "DESCUENTOS", "TOTAL", "TOTALES", "SUBTOTAL", "IRPF",
