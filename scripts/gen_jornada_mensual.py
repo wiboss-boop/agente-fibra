@@ -55,7 +55,7 @@ MESES = {nombre: i + 1 for i, nombre in enumerate(meses.MESES)}
 # La hoja de JAMES se llamaba ALVARO hasta que el usuario la renombró en junio;
 # se resuelve contra los nombres reales de la plantilla.
 MAPEO = {
-    "CRISTIAN":   ("CRISTIAN", "FULL"),
+    "CRISTIAN":   (None,       "FULL"),   # dejó de trabajar en dic-2026; hoja en blanco
     "HANS":       ("HANS",     "FULL"),
     "JEAN MARCO": ("JEAN",     "FULL"),
     "JOEL":       (None,       "PART"),   # dejó de trabajar en sept-2026; hoja en blanco
