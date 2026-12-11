@@ -53,10 +53,11 @@ SCOPES = ["https://www.googleapis.com/auth/spreadsheets",
 OAUTH_CLIENT = "config/google_oauth_credentials.json"
 OAUTH_TOKEN = "config/token_drive.json"   # token aparte (con scope drive), no toca el del agente
 
-# YOHAN y CRISTIAN dejaron de trabajar en dic-2026: sus pestañas ya no se crean en el Sheet
-# del mes siguiente
-TECNICOS = ["MARTIN", "JAMES", "JEAN", "ERCS",
-            "HANS", "JOSE", "DIANA", "AYMAN", "LUIS E", "RICARDO", "RICARDO D"]
+# Solo quien sigue trabajando: el Sheet del mes nuevo nace sin las pestañas de quien se ha
+# ido (ERCS y LUIS E en oct-2026, YOHAN y CRISTIAN el 30-nov-2026). Al quitar a alguien de
+# aquí, quitarlo también de TECS en gen_altas_mensual.py y del MAPEO de gen_jornada_mensual.py.
+TECNICOS = ["MARTIN", "JAMES", "JEAN",
+            "HANS", "JOSE", "DIANA", "AYMAN", "RICARDO", "RICARDO D"]
 INTEGRAS = ["Base", "Hoja6"]        # copiar íntegras
 SOLO_HEADER_1 = ["Descuentos"]      # solo fila 1
 OMITIR_PREFIJOS = ("Hoja1", "Discrepancias")

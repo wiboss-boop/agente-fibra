@@ -55,7 +55,7 @@ MESES = {nombre: i + 1 for i, nombre in enumerate(meses.MESES)}
 # La hoja de JAMES se llamaba ALVARO hasta que el usuario la renombró en junio;
 # se resuelve contra los nombres reales de la plantilla.
 MAPEO = {
-    "CRISTIAN":   (None,       "FULL"),   # dejó de trabajar en dic-2026; hoja en blanco
+    "CRISTIAN":   (None,       "FULL"),   # trabajó hasta el 30-nov-2026; hoja en blanco
     "HANS":       ("HANS",     "FULL"),
     "JEAN MARCO": ("JEAN",     "FULL"),
     "JOEL":       (None,       "PART"),   # dejó de trabajar en sept-2026; hoja en blanco
@@ -63,13 +63,13 @@ MAPEO = {
     "RICARDO":    ("RICARDO",  "FULL"),   # entra el 21-oct-2026 en alarmas
     "RICARDO D":  ("RICARDO D", "PART9"), # alta el 16-nov-2026; en alarmas desde diciembre
     "JAMES":      ("JAMES",    "FULL"),
-    "ERCS":       ("ERCS",     "FULL"),
-    "YOHAN":      (None,       "FULL"),   # dejó de trabajar en dic-2026; hoja en blanco
+    "ERCS":       (None,       "FULL"),   # dejó de trabajar en oct-2026; hoja en blanco
+    "YOHAN":      (None,       "FULL"),   # trabajó hasta el 30-nov-2026; hoja en blanco
     "MARTIN":     ("MARTIN",   "FULL"),
     "DIANA":      ("DIANA",    "FULL"),
     "DIEGO":      (None,       "FULL"),   # ya no trabaja; hoja en blanco
     "AYMAN":      ("AYMAN",    "PART"),
-    "LUIS E":     ("LUIS E",   "FULL"),
+    "LUIS E":     (None,       "FULL"),   # dejó de trabajar en oct-2026; hoja en blanco
 }
 ALIAS_HOJA = {"JAMES": "ALVARO"}   # nombre alternativo si la plantilla es antigua
 

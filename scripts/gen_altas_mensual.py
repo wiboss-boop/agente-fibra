@@ -44,10 +44,12 @@ from src.sheets.auth import get_sheets_service
 # El Sheet de origen cambia cada mes; el ID lo anota crear_sheet_mensual.py en
 # config/sheets_mensuales.json (ver src/meses.py). --sheet lo sobreescribe.
 MESES = {nombre: i + 1 for i, nombre in enumerate(meses.MESES)}
-# YOHAN y CRISTIAN dejaron de trabajar en dic-2026 (sin altas ese mes): ya no tienen hoja
-# en el ALTAS
-TECS = ["MARTIN", "JAMES", "JEAN", "ERCS",
-        "HANS", "JOSE", "DIANA", "AYMAN", "LUIS E", "RICARDO", "RICARDO D"]
+# Solo quien sigue trabajando (la misma lista que TECNICOS en crear_sheet_mensual.py). Quien
+# se ha ido no tiene hoja en el ALTAS; si su pestaña del Sheet trae órdenes, read_altas avisa.
+TECS = ["MARTIN", "JAMES", "JEAN",
+        "HANS", "JOSE", "DIANA", "AYMAN", "RICARDO", "RICARDO D"]
+# Pestañas del Sheet que no son de un técnico
+NO_SON_TECNICOS = ("Base", "Descuentos", "Hoja", "Discrepancias")
 
 STOP = {"FESTIVOS", "DESCUENTOS", "TOTAL", "TOTALES", "SUBTOTAL", "IRPF",
         "SECOMCOL", "SEG SOCIAL", "G BRUTA", "SIN ALTAS", "SIN PARTE",
@@ -119,6 +121,25 @@ def money(value):
         return None
 
 
+def ordenes_fuera_del_altas(service, pestanas):
+    """{pestaña: nº de órdenes} de las pestañas con órdenes que no son de un técnico de TECS.
+
+    Quien deja de trabajar sale de TECS, pero su pestaña sigue en el Sheet de ese mes (y en
+    los de meses anteriores): si trae órdenes, se quedarían sin pagar sin que nadie lo viera.
+    """
+    fuera = {}
+    for tab in sorted(set(pestanas) - set(TECS)):
+        if tab.startswith(NO_SON_TECNICOS):
+            continue
+        rows = service.spreadsheets().values().get(
+            spreadsheetId=SID, range=f"'{tab}'!A3:E"
+        ).execute().get("values", [])
+        n = sum(1 for row in rows if len(row) > 1 and is_order(row[1]))
+        if n:
+            fuera[tab] = n
+    return fuera
+
+
 def read_altas(service):
     """Lee todas las hojas de técnico y devuelve dicts normalizados (una por fila válida)."""
     altas = []
@@ -161,6 +182,8 @@ def read_altas(service):
                 "dia": day, "fecha": fecha_ok, "precio": precio,
                 "had_price": had_price, "nota": "",
             })
+    for tab, n in ordenes_fuera_del_altas(service, pestanas).items():
+        print(f"  ⚠ {tab}: {n} orden(es) en una pestaña que no está en TECS — NO van al ALTAS")
     return altas, stats
 
 
